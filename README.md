@@ -6,9 +6,7 @@ Turns Momentum Mod leaderboard `.mtv` replays into glowing 3D mass-replay videos
 
 ## Example Render
 
-<!-- Replace YOUR_VIDEO_ID with your YouTube video ID -->
-<!-- [![surf_utopia Top 100 Mass-Replay](https://img.youtube.com/vi/YOUR_VIDEO_ID/maxresdefault.jpg)](https://www.youtube.com/watch?v=YOUR_VIDEO_ID) -->
-*(YouTube PoC link coming soon)*
+[![eazy render test 45 degree](https://img.youtube.com/vi/zEZx6FqR5DY/maxresdefault.jpg)](https://www.youtube.com/watch?v=zEZx6FqR5DY)
 
 ---
 
