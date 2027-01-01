@@ -82,3 +82,10 @@ MMod-Replay/
 ├── data/<map>/             # Cached replays, .bsp, and export/ (git-ignored)
 └── renders/                # Final 1080p60/1440p60 MP4 exports (git-ignored)
 ```
+## Credits & Acknowledgments
+
+- **[@caixax/momtv](https://www.npmjs.com/package/@caixax/momtv)** (MIT License) — MomentumTV (`.mtv`) replay parser and LZMA/Zstd decompression.
+- **[Momentum Mod](https://momentum-mod.org/)** — Public leaderboard/replay API and open MomentumTV format.
+- **[ProtoAus / demo-line-practice-tool](https://github.com/ProtoAus/demo-line-practice-tool)** — Inspiration for mass movement-line visualization.
+- **Valve Developer Community & Strata Source** — Source Engine VBSP, VPK, VTF, and VMT file format specifications.
+- **[Blender](https://www.blender.org/)** & **[FFmpeg](https://ffmpeg.org/)** — 3D rendering, Geometry Nodes, compositing, and video/audio muxing.
