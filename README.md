@@ -1,84 +1,94 @@
 # Momentum Replay Studio
 
-Turn Momentum Mod leaderboard runs into Trackmania-style glowing RGB mass-replay cinematics in **Blender 5.3** — **no BSPSource/Plumber required, no OBS/chroma-keying**, with automatic 1:1 `.bsp` + `.vtf` + CS:S/HL2 VPK texture extraction, multi-worker parallel rendering, and 1-click music mixing.
+> **Experimental Proof-of-Concept (WIP)** — This project is an early, rough prototype for rendering Momentum Mod mass-replays in **Blender 5.3**. Expect visual bugs, imperfect textures, camera quirks on tight maps, and rough edges.
+
+Turns Momentum Mod leaderboard `.mtv` replays into glowing 3D mass-replay videos in Blender 5.3, with a local web Studio GUI for fetching maps, tweaking settings, and running parallel headless renders.
+
+## Example Render
+
+<!-- Replace YOUR_VIDEO_ID with your YouTube video ID -->
+<!-- [![surf_utopia Top 100 Mass-Replay](https://img.youtube.com/vi/YOUR_VIDEO_ID/maxresdefault.jpg)](https://www.youtube.com/watch?v=YOUR_VIDEO_ID) -->
+*(YouTube PoC link coming soon)*
 
 ---
 
-## Quick Start — MMod-Replay Studio (Recommended)
+## Known Issues & Limitations
 
-First time only: `npm install`
+- **Textures & materials are NOT true 1:1 with in-game Source:**
+  - Embedded `.bsp` textures and installed Steam VPKs (CS:S / HL2 / Momentum Mod) are decoded where possible, but missing stock textures, custom VMT shaders, cubemaps, decals, overlays, and `WorldVertexTransition` blend masks fall back to simplified shaders.
+  - No 3D **static props** (`.mdl` trees, pillars, decorations) or original Source **skyboxes / baked lightmaps** yet — outdoor/scenic maps can look incomplete or flat.
+- **Camera clipping & weird angles on tight maps:**
+  - The Path-Corridor Sightline chase camera works best on open surf maps and wide bhop lanes. Tight indoor tunnels, vertical drop shafts, and sharp 180° corridors can still cause awkward angles or clipping.
+- **Blender 5.3 / EEVEE quirks:**
+  - Built specifically around Blender 5.3’s APIs (`media_type = "VIDEO"`, `CompositorNodeGlare`). Older/newer Blender versions may require tweaks.
+  - EEVEE’s native sub-frame motion blur crashes on dynamic `FONT` HUD / `Trim Curve` meshes, so the optional Motion Blur toggle uses a simple post-render `ffmpeg` frame blend (`tmix`) instead.
+- **HUD & nametags:**
+  - Floating 3D nametags can overlap in dense packs, and long/unicode player names may occasionally clip.
+- **Windows-focused paths:**
+  - Auto-detection of `blender.exe` and Steam `libraryfolders.vdf` currently assumes Windows paths (can be overridden via `BLENDER_EXE` / `STEAM_LIBRARY` env vars).
 
-Launch **MMod-Replay Studio** (opens automatically at `http://localhost:3847`):
+---
+
+## Quick Start
+
+**Requirements:** Node.js 20+, Blender 5.3, and `ffmpeg` in `PATH`.
 
 ```powershell
+npm install
 npm run studio
 ```
 
-Inside the Studio GUI you can:
-- **Search Momentum Mod’s live map catalog** (with thumbnails + 1-click showcase chips) and manage your local cached library (`data/<map>/`).
-- **Fetch & extract replays + 3D maps** (`Top N` tight packs or `Spread N`, custom tick stride, wipe-and-refetch, automatic `.bsp` download, brush entities, curved displacements, and packed + Steam VPK `.vtf` texture decoding).
-- **Configure visuals, cameras & FX** (`data/render_config.json`):
-  - **Trails:** Hot-core plasma RGB Rainbow or Speed Heatmap, Comets vs Persistent Ribbons, radius & window.
-  - **Cameras:** Path-Corridor Sightline Racing Chase (`Pack / Clump`, `Strict #1 Leader`, or optional `Overhead Spidercam`), Start/Finish hero cams, Apex Fly-By cutaways, and Dynamic Speed FOV.
-  - **FX & HUD:** Native Blender 5.3 Neon Bloom, crash-free `ffmpeg` Cinematic Motion Blur, Boxless Esports HUD with drop-shadow, live-reordering Top-10/Top-5 Race Tower (`u/s` → gold splits), and live 3D nametags.
-- **Render fast in parallel:** 1–4 headless Blender workers split the timeline and losslessly stitch via `ffmpeg`, with live FPS/ETA, **Batch Render All**, 1-click **`music/` track mixing** (auto fade-in/out + volume control), **Open Folder**, and an **in-app MP4 player**.
+This starts the local Studio UI at `http://localhost:3847` where you can search Momentum Mod maps, download replays + `.bsp` files, tweak trail/camera/HUD settings, drop `.mp3`/`.wav` tracks into `music/`, and render headless MP4s across 1–4 parallel Blender workers.
 
----
-
-## CLI Workflow (Alternative)
+### CLI Alternative
 
 ```powershell
-# 1. Fetch + extract replays, 3D .bsp geometry, displacements & textures
+# Fetch + extract Top 100 replays and .bsp geometry
 npm run run -- --map surf_utopia --top 100
 
-# 2. Render 1080p60 MP4 in parallel via headless Blender 5.3 + ffmpeg
+# Render headless MP4
 npm run render
 ```
 
-Other CLI examples:
-```powershell
-# Spread 100 runs evenly across the leaderboard (wipe old replays first)
-npm run run -- --map surf_kitsune --spread 100 --clean
-
-# Auto-detects gamemode from prefix (surf_, bhop_, kz_, rj_, sj_, ahop_, conc_, df_)
-npm run run -- --map bhop_eazy --top 100
-
-# Re-extract cached replays/BSP with latest extractor (no API calls)
-node dist/cli.js extract --input data/bhop_monster_jam/replays --out data/bhop_monster_jam/export --stride 2
-```
-
 ---
 
-## Tech Stack & Architecture
+## Tech Stack
 
-| Stage | Module(s) | Technology | What It Does |
-| :--- | :--- | :--- | :--- |
-| **1. Acquisition** | `src/api.ts`, `src/cli.ts` | Node.js, TypeScript, Momentum Mod API v1 | Polite-paced `.mtv` replay & `.bsp` downloader with resumable local caching |
-| **2. Telemetry** | `src/extract.ts` | `@caixax/momtv` (LZMA/Zstd) | Decodes exact tick positions/velocities, splits on teleports, exports `tracks.bin`, `manifest.json`, and 60 FPS `cinema.json` (live rank order, speeds, stages) |
-| **3. 3D Map & Textures** | `src/bsp.ts`, `src/vtf.ts`, `src/vpk.ts` | Pure-TS VBSP v20–v25, VPK v1/v2, VTF v7.0–v7.6 (`AXC` Zstd + DXT1/3/5), PNG encoder | Extracts `worldspawn`, all visible brush entities (`func_bhop`, `func_illusionary`, `func_wall`, etc.), curved displacement terrain, exact Source UVs, and decodes `.vtf` textures from BSP Lump 40 + auto-mounted Steam CS:S/HL2/Momentum Mod VPKs |
-| **4. 3D Scene & Rendering** | `blender/import_mmod_replays.py`, `blender/render_headless.py` | Blender 5.3 (`bpy`), NumPy, Geometry Nodes, EEVEE, Compositor Glare | Builds single-mesh plasma-core trails, Path-Corridor Sightline cameras, Dynamic Speed FOV, Neon Bloom, Twilight sky, and split `pre`/`post` native HUD + 3D nametags |
-| **5. Parallel Orchestrator & Studio** | `src/render-parallel.ts`, `src/studio-server.ts`, `studio/index.html` | Node HTTP/SSE, multi-process Blender workers, `ffmpeg` | Splits frames across 1–4 parallel Blender workers, losslessly stitches MP4 chunks, applies crash-free `tmix` motion blur + music track fade-in/out, and serves the local web dashboard |
+- **Node.js + TypeScript:** Momentum Mod v1 API fetcher, CLI, local HTTP/SSE Studio server, and parallel worker launcher.
+- **`@caixax/momtv`:** MomentumTV (`.mtv`) replay parser and LZMA/Zstd decompression.
+- **Custom Source parsers (`src/bsp.ts`, `src/vtf.ts`, `src/vpk.ts`):** Pure-TS VBSP v20–v25 world/brush-entity/displacement geometry, Lump 40 Pakfile ZIP, VPK v1/v2, and VTF v7.0–v7.6 (DXT/RGBA/Zstd `AXC`) decoding.
+- **Blender 5.3 (`blender/import_mmod_replays.py`):** Geometry Nodes trails, EEVEE rendering, Compositor bloom, and native in-scene HUD/nametags.
+- **FFmpeg:** Lossless parallel chunk stitching, optional `tmix` motion blur, and music track mixing with fade-in/out.
 
 ---
 
 ## Project Layout
 
 ```text
-MMod-Replay/
 ├── src/
-│   ├── api.ts              # Momentum Mod v1 API + CDN client
+│   ├── api.ts              # Momentum Mod API + CDN fetcher
 │   ├── extract.ts          # .mtv -> tracks.bin + manifest.json + cinema.json
-│   ├── bsp.ts              # VBSP worldspawn + brush entities + displacements + UVs
-│   ├── vtf.ts              # Pakfile ZIP (Stored/Deflate/LZMA) + VMT + VTF 7.0–7.6 (Zstd AXC / DXT) -> PNG
-│   ├── vpk.ts              # Auto-mounted Steam/CS:S/HL2/Momentum Mod VPK v1/v2 reader
-│   ├── cli.ts              # CLI entry point (fetch / extract / pipeline)
-│   ├── render-parallel.ts  # 1–4 worker parallel Blender chunk renderer + ffmpeg stitch/blur/music
-│   └── studio-server.ts    # Local HTTP + SSE Studio backend
-├── studio/index.html       # MMod-Replay Studio web dashboard
+│   ├── bsp.ts              # VBSP geometry, brush entities, displacements & UVs
+│   ├── vtf.ts              # BSP Pakfile ZIP + VMT + VTF -> PNG decoder
+│   ├── vpk.ts              # Local Steam/CS:S/HL2/Momentum Mod VPK reader
+│   ├── cli.ts              # CLI entry point
+│   ├── render-parallel.ts  # Parallel headless Blender workers + ffmpeg post-processing
+│   └── studio-server.ts    # Local Studio backend (HTTP + SSE)
+├── studio/index.html       # Local Studio web UI
 ├── blender/
-│   ├── import_mmod_replays.py  # Blender 5.3 scene, trails, cameras, bloom & native HUD builder
-│   └── render_headless.py      # Headless animation render wrapper
-├── music/                  # Drop .mp3/.wav/.flac tracks here for 1-click Studio mixing
-├── data/<map>/             # Cached replays, .bsp, and export/ (git-ignored)
-└── renders/                # Final 1080p60/1440p60 MP4 exports (git-ignored)
+│   ├── import_mmod_replays.py
+│   └── render_headless.py
+├── music/                  # Local audio tracks (git-ignored)
+├── data/                   # Cached replays, .bsp & exports (git-ignored)
+└── renders/                # Output MP4s (git-ignored)
 ```
+
+---
+
+## Credits & Acknowledgments
+
+- **[@caixax/momtv](https://www.npmjs.com/package/@caixax/momtv)** (MIT License) — MomentumTV (`.mtv`) replay parser and LZMA/Zstd decompression.
+- **[Momentum Mod](https://momentum-mod.org/)** — Public leaderboard/replay API and open MomentumTV format.
+- **[ProtoAus / demo-line-practice-tool](https://github.com/ProtoAus/demo-line-practice-tool)** — Inspiration for mass movement-line visualization.
+- **Valve Developer Community & Strata Source** — Source Engine VBSP, VPK, VTF, and VMT format documentation.
+- **[Blender](https://www.blender.org/)** & **[FFmpeg](https://ffmpeg.org/)** — 3D rendering, compositing, and video/audio pipeline.
