@@ -1,0 +1,8 @@
+node_modules/
+dist/
+data/
+renders/
+music/
+*.blend
+*.blend1
+__pycache__/

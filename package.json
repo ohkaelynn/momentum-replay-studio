@@ -1,0 +1,23 @@
+{
+  "name": "momentum-replay-studio",
+  "version": "0.1.0",
+  "description": "Momentum Mod mass-replay fetcher, .mtv/.bsp/.vtf/.vpk pipeline, Studio GUI, and Blender 5.3 cinematic visualizer",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "fetch": "tsx src/cli.ts fetch",
+    "extract": "tsx src/cli.ts extract",
+    "mmod": "tsx src/cli.ts",
+    "run": "tsc && node dist/cli.js pipeline --with-bsp --stride 2",
+    "render": "tsc && node dist/render-parallel.js",
+    "studio": "tsc && node dist/studio-server.js"
+  },
+  "dependencies": {
+    "@caixax/momtv": "^0.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}

@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MMod-Replay Studio</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg2: #0b1120;
+      --panel: rgba(15, 23, 42, 0.84);
+      --panel-solid: #0f172a;
+      --panel2: #162036;
+      --border: #1e2d4a;
+      --border-hi: #2d436d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --purple: #a855f7;
+      --gold: #fbbf24;
+      --green: #34d399;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(900px 500px at 15% -10%, rgba(56, 189, 248, 0.10), transparent 60%),
+        radial-gradient(800px 500px at 85% -10%, rgba(168, 85, 247, 0.10), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background: rgba(10, 15, 28, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.2px;
+    }
+    .brand-bar {
+      width: 4px;
+      height: 22px;
+      border-radius: 3px;
+      background: linear-gradient(180deg, var(--cyan), var(--purple), var(--gold));
+    }
+    .brand-sub {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.5);
+    }
+    .dot.busy {
+      background: var(--gold);
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.8);
+      animation: pulse 1.1s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: 310px 1fr 390px;
+      gap: 14px;
+      padding: 14px 18px 22px;
+      max-width: 1740px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1240px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 11px;
+      gap: 8px;
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--cyan);
+      font-size: 11px;
+      margin-right: 6px;
+    }
+
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .field label { font-size: 11px; color: var(--muted); font-weight: 500; }
+
+    input[type="text"], input[type="number"], select {
+      background: #080d18;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      color: var(--text);
+      padding: 7px 9px;
+      font-size: 12.5px;
+      outline: none;
+      width: 100%;
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus { border-color: var(--cyan); }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 0;
+      font-size: 12px;
+      color: #cbd5e1;
+      gap: 8px;
+    }
+    input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    button {
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    button:hover { border-color: var(--cyan); background: #1c2a46; }
+    button.primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: #38bdf8;
+      color: #fff;
+    }
+    button.primary:hover { filter: brightness(1.12); }
+    button.gold {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      border-color: #fcd34d;
+      color: #0b0f19;
+    }
+    button.gold:hover { filter: brightness(1.08); }
+    button.danger {
+      background: rgba(248, 113, 113, 0.12);
+      border-color: rgba(248, 113, 113, 0.5);
+      color: #fca5a5;
+    }
+    button.danger:hover { background: rgba(248, 113, 113, 0.25); }
+    button.sm { padding: 4px 9px; font-size: 11px; border-radius: 6px; }
+    button.chip {
+      padding: 4px 9px;
+      font-size: 11px;
+      border-radius: 999px;
+      background: #0b1325;
+      border-color: var(--border);
+      color: #cbd5e1;
+      font-weight: 500;
+    }
+    button.chip:hover { border-color: var(--cyan); color: #fff; }
+    button.preset {
+      flex: 1;
+      padding: 7px 10px;
+      font-size: 11.5px;
+      text-align: center;
+    }
+    button.preset.active {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.14);
+      color: #e0f2fe;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+
+    .map-list, .search-results, .render-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 290px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .map-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #0a101e;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .map-item:hover { border-color: var(--border-hi); background: #10192e; }
+    .map-item.selected {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.08);
+      box-shadow: inset 3px 0 0 var(--cyan);
+    }
+    .map-title { font-weight: 600; font-size: 12.5px; color: #f8fafc; overflow: hidden; text-overflow: ellipsis; }
+    .map-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      margin-right: 4px;
+    }
+    .badge.ok { background: rgba(52, 211, 153, 0.15); color: var(--green); }
+    .badge.warn { background: rgba(251, 191, 36, 0.15); color: var(--gold); }
+    .badge.info { background: rgba(56, 189, 248, 0.15); color: var(--cyan); }
+
+    .summary-box {
+      background: #080e1c;
+      border: 1px solid var(--border-hi);
+      border-radius: 9px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .summary-box.partial {
+      border-color: rgba(251, 191, 36, 0.7);
+      background: rgba(251, 191, 36, 0.06);
+    }
+    .summary-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .summary-file {
+      font-family: "Cascadia Mono", Consolas, monospace;
+      font-size: 11.5px;
+      color: var(--cyan);
+    }
+
+    details {
+      margin-top: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+    }
+    details summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      user-select: none;
+    }
+    details summary:hover { color: var(--text); }
+    details[open] summary { margin-bottom: 10px; color: var(--cyan); }
+
+    .prog-bar {
+      height: 10px;
+      background: #080d18;
+      border-radius: 99px;
+      overflow: hidden;
+      margin: 8px 0;
+      border: 1px solid var(--border);
+    }
+    .prog-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--purple), var(--gold));
+      transition: width 0.2s linear;
+    }
+    .console {
+      background: #050811;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: "Cascadia Mono", Consolas, monospace;
+      font-size: 11px;
+      color: #cbd5e1;
+      height: 215px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.45;
+    }
+    video {
+      width: 100%;
+      border-radius: 8px;
+      background: #000;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+      max-height: 220px;
+    }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .thumb { width: 46px; height: 28px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); flex-shrink: 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-bar"></div>
+      <span>MMod-Replay Studio</span>
+      <span class="brand-sub">Momentum Mod · Blender 5.3</span>
+    </div>
+    <div class="status-pill">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">Idle</span>
+      <span id="blenderBadge" style="margin-left:6px;color:#7dd3fc;"></span>
+    </div>
+  </header>
+
+  <main>
+    <!-- LEFT: Map Discovery & Local Cache -->
+    <section class="col">
+      <div class="card">
+        <div class="card-head">
+          <h2>Find Momentum Mod Map</h2>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <input id="searchInput" type="text" placeholder="Search any surf/bhop/kz map..." />
+          <button id="searchBtn" class="sm primary">Search</button>
+        </div>
+        <div class="chip-row" title="Quick iconic showcase picks">
+          <button class="chip" data-quick="bhop_eazy">bhop_eazy</button>
+          <button class="chip" data-quick="bhop_badges">bhop_badges</button>
+          <button class="chip" data-quick="bhop_monster_jam">bhop_monster_jam</button>
+          <button class="chip" data-quick="surf_kitsune">surf_kitsune</button>
+          <button class="chip" data-quick="surf_utopia">surf_utopia</button>
+          <button class="chip" data-quick="surf_rookie">surf_rookie</button>
+          <button class="chip" data-quick="surf_aircontrol_ksf">surf_aircontrol_ksf</button>
+        </div>
+        <div class="search-results" id="searchResults" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="card" style="flex:1;">
+        <div class="card-head">
+          <h2>Local Map Library</h2>
+          <span class="hint" id="localCount" style="margin:0;">0 maps</span>
+        </div>
+        <div class="map-list" id="localMaps"></div>
+        <div class="hint" id="emptyMapsHint" style="display:none;">No cached maps yet. Click a quick chip above or search!</div>
+      </div>
+    </section>
+
+    <!-- CENTER: Acquisition + Visual Style + Render -->
+    <section class="col">
+      <div class="card">
+        <div class="card-head">
+          <h2><span class="step-badge">1</span>Map & Replays</h2>
+          <span class="hint" style="margin:0;">Downloads `.mtv` runs + `.bsp` textures automatically</span>
+        </div>
+        <div class="grid3" style="margin-bottom:10px;">
+          <div class="field">
+            <label>Map Name</label>
+            <input id="mapName" type="text" value="surf_utopia" placeholder="e.g. surf_utopia" />
+          </div>
+          <div class="field">
+            <label>Selection</label>
+            <select id="fetchMode">
+              <option value="top">Top N (Tight Pack)</option>
+              <option value="spread">Spread N (Full Board)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Run Count</label>
+            <input id="runCount" type="number" min="1" max="500" value="100" />
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="toggle-row">
+            <label for="withBsp">Download `.bsp` + real `.vtf` textures</label>
+            <input id="withBsp" type="checkbox" checked />
+          </div>
+          <div class="toggle-row">
+            <label for="wipeFirst">Wipe old replays before fetching</label>
+            <input id="wipeFirst" type="checkbox" />
+          </div>
+        </div>
+        <details>
+          <summary>Advanced Fetch Options (Gamemode, Tick Stride)</summary>
+          <div class="grid2">
+            <div class="field">
+              <label>Gamemode Override</label>
+              <select id="gamemode">
+                <option value="">Auto-detect from prefix</option>
+                <option value="1">Surf (1)</option>
+                <option value="2">Bhop (2)</option>
+                <option value="4">Climb / KZ (4)</option>
+                <option value="7">Rocket Jump (7)</option>
+                <option value="8">Sticky Jump (8)</option>
+                <option value="9">Ahop (9)</option>
+                <option value="11">Defrag CPM (11)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Tick Stride (2 = smooth & light)</label>
+              <input id="stride" type="number" min="1" max="6" value="2" />
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2><span class="step-badge">2</span>Cinematic Style & Cameras</h2>
+        </div>
+        <div class="grid3" style="margin-bottom:10px;">
+          <div class="field">
+            <label>Chase Camera Mode</label>
+            <select id="cameraFollow">
+              <option value="pack">Pack / Clump Racing Chase (Recommended)</option>
+              <option value="lead">Strict #1 WR Leader</option>
+              <option value="spidercam">Overhead Spidercam (High 45°)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Trail Style</label>
+            <select id="trailMode">
+              <option value="COMETS">Racing Comets</option>
+              <option value="RIBBONS">Persistent Ribbons</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Color Palette</label>
+            <select id="colorBy">
+              <option value="rank_norm">RGB Rainbow (Per Player)</option>
+              <option value="speed_norm">Speed Heatmap</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid2">
+          <div>
+            <div class="toggle-row"><label for="useStartCam">Start Fountain Hero Cam</label><input id="useStartCam" type="checkbox" checked /></div>
+            <div class="toggle-row"><label for="useFinishCam">Finish Pan Hero Cam</label><input id="useFinishCam" type="checkbox" checked /></div>
+            <div class="toggle-row"><label for="useCutaways">Apex Fly-By Cutaways</label><input id="useCutaways" type="checkbox" checked /></div>
+            <div class="toggle-row"><label for="useDynamicFov">Dynamic Speed FOV</label><input id="useDynamicFov" type="checkbox" checked /></div>
+          </div>
+          <div>
+            <div class="toggle-row"><label for="useBloom">Neon Bloom Glow (5.3)</label><input id="useBloom" type="checkbox" checked /></div>
+            <div class="toggle-row"><label for="useMotionBlur">Cinematic Motion Blur</label><input id="useMotionBlur" type="checkbox" /></div>
+            <div class="toggle-row"><label for="createHud">Native Esports HUD</label><input id="createHud" type="checkbox" checked /></div>
+            <div class="toggle-row"><label for="createNametags">Live 3D Nametags</label><input id="createNametags" type="checkbox" checked /></div>
+          </div>
+        </div>
+        <div class="toggle-row" style="margin-top:2px;"><label for="loadBuiltInMap">Load Built-In BSP Map (geometry + .vtf textures + displacements)</label><input id="loadBuiltInMap" type="checkbox" checked /></div>
+        <details>
+          <summary>Fine-Tune Trails, Lens & HUD Rows</summary>
+          <div class="grid3">
+            <div class="field">
+              <label>Comet Window (s)</label>
+              <input id="trailWindow" type="number" step="0.5" min="0" max="60" value="3.0" />
+            </div>
+            <div class="field">
+              <label>Trail Radius (m)</label>
+              <input id="trailRadius" type="number" step="0.004" min="0.008" max="0.2" value="0.032" />
+            </div>
+            <div class="field">
+              <label>Chase Lens (mm)</label>
+              <input id="chaseLens" type="number" min="14" max="50" value="22" />
+            </div>
+          </div>
+          <div class="field" style="margin-top:8px;max-width:220px;">
+            <label>Race Tower Rows</label>
+            <select id="hudTopN">
+              <option value="10">Top 10 (Live Speeds)</option>
+              <option value="5">Top 5 (Compact)</option>
+            </select>
+          </div>
+        </details>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2><span class="step-badge">3</span>Render & Export</h2>
+          <div class="btn-row" style="gap:5px;">
+            <button class="sm preset" id="presetFull1080">Full 1080p60</button>
+            <button class="sm preset" id="presetFull1440">Ultra 1440p60</button>
+            <button class="sm preset" id="presetPreview3s">3s Test Clip</button>
+          </div>
+        </div>
+
+        <div class="grid3" style="margin-bottom:10px;">
+          <div class="field">
+            <label>Resolution</label>
+            <select id="resPreset">
+              <option value="1920x1080">1080p Full HD</option>
+              <option value="2560x1440">1440p QHD</option>
+              <option value="1280x720">720p Fast Test</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>EEVEE Samples</label>
+            <select id="samples">
+              <option value="2">2 (Turbo)</option>
+              <option value="4" selected>4 (Fast & Crisp)</option>
+              <option value="8">8 (Extra Smooth)</option>
+              <option value="16">16 (High)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Parallel Workers</label>
+            <select id="workers">
+              <option value="1">1 Worker (~35% GPU)</option>
+              <option value="2">2 Workers (2x Faster)</option>
+              <option value="3" selected>3 Workers (Max Speed)</option>
+              <option value="4">4 Workers (Full Load)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid3" style="margin-bottom:10px;align-items:end;">
+          <div class="field">
+            <label>Music Track (music/)</label>
+            <select id="musicTrack">
+              <option value="">None (Silent)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Start Offset (s)</label>
+            <input id="musicStart" type="number" min="0" step="1" value="0" placeholder="0" />
+          </div>
+          <div class="field">
+            <label>Music Volume</label>
+            <select id="musicVolume">
+              <option value="0.35">35% (Subtle)</option>
+              <option value="0.6">60% (Balanced)</option>
+              <option value="0.75" selected>75% (Punchy)</option>
+              <option value="1.0">100% (Full)</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;margin-bottom:10px;">
+          <button id="btnOpenMusic" class="sm" style="flex:1;">Open music/ Folder</button>
+          <button id="btnRefreshMusic" class="sm">Refresh Tracks ↻</button>
+        </div>
+
+        <!-- Live Pre-Render Safeguard Banner -->
+        <div class="summary-box" id="renderSummaryBox">
+          <div class="summary-line">
+            <strong id="summaryRange">Full Run</strong>
+            <button id="btnResetFull" class="sm danger" style="display:none;">Reset to Full Run</button>
+          </div>
+          <div class="summary-line">
+            <span style="color:var(--muted);">Output file:</span>
+            <span class="summary-file" id="summaryFile">renders/surf_utopia_100runs.mp4</span>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="btnPipelineRender" class="gold">Fetch + Prep + Render MP4</button>
+          <button id="btnRenderOnly" class="primary">Render Cached Map</button>
+          <button id="btnRenderBatch">Batch Render All</button>
+          <button id="btnPipeline">Fetch & Prep</button>
+          <button id="btnExtractOnly">Re-Extract</button>
+          <button id="btnOpenBlender">Open in Blender</button>
+        </div>
+
+        <details id="rangeDetails">
+          <summary>Custom Frame Range & Output Filename Override</summary>
+          <div class="grid3">
+            <div class="field">
+              <label>Start Frame (blank = 1)</label>
+              <input id="frameStart" type="number" min="1" placeholder="1 (Full)" />
+            </div>
+            <div class="field">
+              <label>End Frame (blank = full)</label>
+              <input id="frameEnd" type="number" min="1" placeholder="Auto (Full)" />
+            </div>
+            <div class="field">
+              <label>Custom MP4 Name (blank = auto)</label>
+              <input id="outputName" type="text" placeholder="auto (<map>_<N>runs.mp4)" />
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- RIGHT: Live Monitor & Video Gallery -->
+    <section class="col">
+      <div class="card">
+        <div class="card-head">
+          <h2>Active Job & Live Log</h2>
+          <div style="display:flex;gap:6px;">
+            <button id="btnClearLog" class="sm">Clear Log</button>
+            <button id="btnCancel" class="danger sm">Stop</button>
+          </div>
+        </div>
+        <div id="jobDetail" style="font-weight:600;color:#e2e8f0;">Idle</div>
+        <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+        <div class="console" id="console"></div>
+      </div>
+
+      <div class="card" style="flex:1;">
+        <div class="card-head">
+          <h2>Rendered Videos</h2>
+          <button id="btnOpenRenders" class="sm">Open Folder</button>
+        </div>
+        <video id="videoPlayer" controls style="display:none;"></video>
+        <div class="render-list" id="renderList"></div>
+        <div class="hint" id="emptyRendersHint">No rendered MP4 files yet.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+    let currentState = null;
+    let lastRenderCount = 0;
+
+    function getRenderConfig() {
+      const [resX, resY] = $('resPreset').value.split('x').map(Number);
+      const fs = $('frameStart').value.trim();
+      const fe = $('frameEnd').value.trim();
+      return {
+        trailMode: $('trailMode').value,
+        colorBy: $('colorBy').value,
+        trailWindow: Number($('trailWindow').value),
+        trailRadius: Number($('trailRadius').value),
+        chaseLens: Number($('chaseLens').value),
+        cameraFollow: $('cameraFollow').value,
+        hudTopN: Number($('hudTopN').value),
+        useStartCam: $('useStartCam').checked,
+        useFinishCam: $('useFinishCam').checked,
+        useCutaways: $('useCutaways').checked,
+        useDynamicFov: $('useDynamicFov').checked,
+        useBloom: $('useBloom').checked,
+        useMotionBlur: $('useMotionBlur').checked,
+        loadBuiltInMap: $('loadBuiltInMap').checked,
+        createHud: $('createHud').checked,
+        createNametags: $('createNametags').checked,
+        resX,
+        resY,
+        fps: 60,
+        samples: Number($('samples').value),
+        workers: Number($('workers').value),
+        musicTrack: $('musicTrack').value,
+        musicVolume: Number($('musicVolume').value),
+        musicStart: Math.max(0, Number($('musicStart').value) || 0),
+        frameStart: fs ? Number(fs) : null,
+        frameEnd: fe ? Number(fe) : null,
+        outputName: $('outputName').value.trim(),
+      };
+    }
+
+    function updateSummary() {
+      const mapName = $('mapName').value.trim() || 'map';
+      const local = currentState?.maps?.find((m) => m.name === mapName);
+      const runs = local?.totalRuns || Number($('runCount').value) || 100;
+      const fs = $('frameStart').value.trim();
+      const fe = $('frameEnd').value.trim();
+      const customOut = $('outputName').value.trim();
+      const fname = customOut
+        ? (customOut.toLowerCase().endsWith('.mp4') ? customOut : customOut + '.mp4')
+        : `${mapName}_${runs}runs.mp4`;
+
+      const isPartial = Boolean(fs || fe);
+      const box = $('renderSummaryBox');
+      box.classList.toggle('partial', isPartial);
+      $('btnResetFull').style.display = isPartial ? 'inline-block' : 'none';
+
+      const w = $('workers').value;
+      const res = $('resPreset').value;
+      if (isPartial) {
+        $('summaryRange').innerHTML = `<span class="badge warn">PARTIAL CLIP</span> Frames ${esc(fs || '1')} – ${esc(fe || 'end')} · ${res} · ${w}W`;
+      } else {
+        const durStr = local?.cinemaFrames ? ` (${local.cinemaFrames.toLocaleString()} frames · ${(local.cinemaFrames / 60).toFixed(1)}s)` : '';
+        $('summaryRange').innerHTML = `<span class="badge ok">FULL RUN</span> ${esc(mapName)}${durStr} · ${res} · ${w}W`;
+      }
+      $('summaryFile').textContent = `renders/${fname}`;
+    }
+
+    function selectMap(name) {
+      $('mapName').value = name;
+      // Clear stale custom output filename when switching maps so you never misname a render!
+      $('outputName').value = '';
+      renderLocalMaps(currentState?.maps || []);
+      updateSummary();
+    }
+
+    function applyConfigToForm(c) {
+      if (!c) return;
+      if (c.trailMode) $('trailMode').value = c.trailMode;
+      if (c.colorBy) $('colorBy').value = c.colorBy;
+      if (c.trailWindow !== undefined) $('trailWindow').value = c.trailWindow;
+      if (c.trailRadius !== undefined) $('trailRadius').value = c.trailRadius;
+      if (c.chaseLens !== undefined) $('chaseLens').value = c.chaseLens;
+      if (c.cameraFollow) $('cameraFollow').value = c.cameraFollow;
+      if (c.hudTopN !== undefined) $('hudTopN').value = String(c.hudTopN);
+      $('useStartCam').checked = c.useStartCam !== false;
+      $('useFinishCam').checked = c.useFinishCam !== false;
+      $('useCutaways').checked = c.useCutaways !== false;
+      $('useDynamicFov').checked = c.useDynamicFov !== false;
+      $('useBloom').checked = c.useBloom !== false;
+      $('useMotionBlur').checked = Boolean(c.useMotionBlur);
+      $('loadBuiltInMap').checked = c.loadBuiltInMap !== false;
+      $('createHud').checked = c.createHud !== false;
+      $('createNametags').checked = c.createNametags !== false;
+      const rp = `${c.resX || 1920}x${c.resY || 1080}`;
+      if ([...$('resPreset').options].some((o) => o.value === rp)) $('resPreset').value = rp;
+      if (c.samples) $('samples').value = String(c.samples);
+      if (c.workers) $('workers').value = String(c.workers);
+      if (c.musicVolume) $('musicVolume').value = String(c.musicVolume);
+      if (c.musicStart !== undefined) $('musicStart').value = String(c.musicStart);
+      $('frameStart').value = c.frameStart || '';
+      $('frameEnd').value = c.frameEnd || '';
+      $('outputName').value = c.outputName || '';
+      updateSummary();
+    }
+
+    function appendLog(line) {
+      const el = $('console');
+      el.textContent += (el.textContent ? '\n' : '') + line;
+      if (el.textContent.length > 40000) el.textContent = el.textContent.slice(-30000);
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function renderJob(j) {
+      const dot = $('statusDot');
+      dot.classList.toggle('busy', Boolean(j.running));
+      $('statusText').textContent = j.running ? `${j.type.toUpperCase()}: ${j.mapName}` : 'Idle';
+      $('jobDetail').textContent = j.detail || 'Idle';
+      $('progFill').style.width = `${Math.max(0, Math.min(100, j.progress || 0))}%`;
+    }
+
+    function renderLocalMaps(maps) {
+      const el = $('localMaps');
+      $('localCount').textContent = `${maps.length} map${maps.length === 1 ? '' : 's'}`;
+      $('emptyMapsHint').style.display = maps.length ? 'none' : 'block';
+      const curMap = $('mapName').value.trim();
+      el.innerHTML = '';
+      for (const m of maps) {
+        const div = document.createElement('div');
+        div.className = 'map-item' + (m.name === curMap ? ' selected' : '');
+        const bspBadge = m.hasMapGeom ? '<span class="badge ok">BSP+VTF</span>' : '<span class="badge warn">NO BSP</span>';
+        const expBadge = m.hasExport
+          ? `<span class="badge info">${m.totalRuns} RUNS</span>`
+          : `<span class="badge warn">${m.replayCount} RAW</span>`;
+        const wrLine = m.wrTime ? `WR ${m.wrTime.toFixed(2)}s · ${esc(m.wrPlayer)}` : 'Not extracted yet';
+        div.innerHTML = `
+          <div style="min-width:0;">
+            <div class="map-title">${esc(m.name)}</div>
+            <div class="map-meta">${expBadge}${bspBadge}${wrLine}</div>
+          </div>
+          <div style="display:flex;gap:4px;flex-shrink:0;">
+            <button class="sm danger" data-del="${esc(m.name)}" title="Delete local cache">✕</button>
+          </div>
+        `;
+        div.onclick = (e) => {
+          if (e.target.closest('button')) return;
+          selectMap(m.name);
+        };
+        div.querySelector('[data-del]').onclick = async () => {
+          if (!confirm(`Delete cached replays & export for ${m.name}?`)) return;
+          await fetch(`/api/maps/${encodeURIComponent(m.name)}`, { method: 'DELETE' });
+          await loadState(false);
+        };
+        el.appendChild(div);
+      }
+    }
+
+    function renderVideos(renders, autoPlayNewest = false) {
+      const el = $('renderList');
+      $('emptyRendersHint').style.display = renders.length ? 'none' : 'block';
+      el.innerHTML = '';
+      const player = $('videoPlayer');
+      for (const r of renders) {
+        const div = document.createElement('div');
+        div.className = 'map-item';
+        div.innerHTML = `
+          <div style="min-width:0;">
+            <div class="map-title">${esc(r.name)}</div>
+            <div class="map-meta">${r.sizeMB} MB · ${new Date(r.modifiedAt).toLocaleTimeString()}</div>
+          </div>
+          <div style="display:flex;gap:5px;flex-shrink:0;">
+            <button class="sm primary" data-play>Play</button>
+            <button class="sm danger" data-del-vid title="Delete video">✕</button>
+          </div>
+        `;
+        div.querySelector('[data-play]').onclick = () => {
+          player.src = `${r.url}?t=${Date.now()}`;
+          player.style.display = 'block';
+          player.play();
+        };
+        div.querySelector('[data-del-vid]').onclick = async () => {
+          if (!confirm(`Delete ${r.name}?`)) return;
+          await fetch(`/api/renders/${encodeURIComponent(r.name)}`, { method: 'DELETE' });
+          await loadState(false);
+        };
+        el.appendChild(div);
+      }
+      if (autoPlayNewest && renders.length > 0) {
+        player.src = `${renders[0].url}?t=${Date.now()}`;
+        player.style.display = 'block';
+      }
+    }
+
+    function renderMusicSelect(tracks, selectedVal) {
+      const sel = $('musicTrack');
+      const keep = selectedVal !== undefined ? selectedVal : sel.value;
+      sel.innerHTML = '<option value="">None (Silent)</option>';
+      for (const t of tracks || []) {
+        const opt = document.createElement('option');
+        opt.value = t;
+        opt.textContent = t;
+        sel.appendChild(opt);
+      }
+      if (keep && (tracks || []).includes(keep)) sel.value = keep;
+    }
+
+    async function loadState(applyForm = true) {
+      const res = await fetch('/api/state');
+      const prevRenders = currentState?.renders?.length ?? 0;
+      currentState = await res.json();
+      $('blenderBadge').textContent = currentState.blenderExe ? 'Blender 5.3 Ready' : 'Blender NOT found';
+      renderMusicSelect(currentState.musicTracks, applyForm ? currentState.config?.musicTrack : undefined);
+      if (applyForm) {
+        applyConfigToForm(currentState.config);
+        // Pick first local map if default isn't cached yet
+        if (currentState.maps.length && !$('mapName').value.trim()) {
+          $('mapName').value = currentState.maps[0].name;
+        }
+      }
+      renderLocalMaps(currentState.maps);
+      renderVideos(currentState.renders, !applyForm && currentState.renders.length > prevRenders);
+      renderJob(currentState.job);
+      updateSummary();
+    }
+
+    async function doSearch() {
+      const q = $('searchInput').value.trim();
+      if (!q) return;
+      $('searchResults').innerHTML = '<div class="hint">Searching Momentum Mod API...</div>';
+      const res = await fetch(`/api/search-maps?q=${encodeURIComponent(q)}`);
+      const json = await res.json();
+      const rows = json.data || [];
+      $('searchResults').innerHTML = '';
+      if (!rows.length) {
+        $('searchResults').innerHTML = '<div class="hint">No maps found.</div>';
+        return;
+      }
+      for (const m of rows) {
+        const div = document.createElement('div');
+        div.className = 'map-item';
+        const thumb = m.thumbnail?.small ? `<img class="thumb" src="${esc(m.thumbnail.small)}" />` : '';
+        div.innerHTML = `
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            ${thumb}
+            <div class="map-title">${esc(m.name)}</div>
+          </div>
+          <button class="sm primary">Use</button>
+        `;
+        div.onclick = () => {
+          selectMap(m.name);
+          appendLog(`[studio] Selected map: ${m.name}`);
+        };
+        $('searchResults').appendChild(div);
+      }
+    }
+
+    async function postJson(url, body) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      return res.json();
+    }
+
+    // Quick iconic map chips
+    document.querySelectorAll('[data-quick]').forEach((btn) => {
+      btn.onclick = () => {
+        selectMap(btn.dataset.quick);
+        appendLog(`[studio] Selected showcase map: ${btn.dataset.quick}`);
+      };
+    });
+
+    // Presets
+    $('presetFull1080').onclick = () => {
+      $('resPreset').value = '1920x1080';
+      $('samples').value = '4';
+      $('workers').value = '3';
+      $('cameraFollow').value = 'pack';
+      $('frameStart').value = '';
+      $('frameEnd').value = '';
+      $('outputName').value = '';
+      updateSummary();
+    };
+    $('presetFull1440').onclick = () => {
+      $('resPreset').value = '2560x1440';
+      $('samples').value = '8';
+      $('workers').value = '3';
+      $('cameraFollow').value = 'pack';
+      $('frameStart').value = '';
+      $('frameEnd').value = '';
+      $('outputName').value = '';
+      updateSummary();
+    };
+    $('presetPreview3s').onclick = () => {
+      $('resPreset').value = '1920x1080';
+      $('samples').value = '4';
+      $('workers').value = '2';
+      $('frameStart').value = '1';
+      $('frameEnd').value = '180';
+      $('outputName').value = `${$('mapName').value.trim() || 'preview'}_3s_preview.mp4`;
+      $('rangeDetails').open = true;
+      updateSummary();
+    };
+    $('btnResetFull').onclick = () => {
+      $('frameStart').value = '';
+      $('frameEnd').value = '';
+      $('outputName').value = '';
+      updateSummary();
+    };
+
+    // Live summary updates on any input change
+    ['mapName', 'runCount', 'resPreset', 'workers', 'frameStart', 'frameEnd', 'outputName'].forEach((id) => {
+      $(id).addEventListener('input', updateSummary);
+      $(id).addEventListener('change', updateSummary);
+    });
+
+    $('searchBtn').onclick = doSearch;
+    $('searchInput').onkeydown = (e) => { if (e.key === 'Enter') doSearch(); };
+
+    $('btnPipeline').onclick = async () => {
+      await postJson('/api/jobs/pipeline', {
+        mapName: $('mapName').value.trim(),
+        mode: $('fetchMode').value,
+        count: Number($('runCount').value),
+        stride: Number($('stride').value),
+        withBsp: $('withBsp').checked,
+        wipeFirst: $('wipeFirst').checked,
+        gamemode: $('gamemode').value ? Number($('gamemode').value) : undefined,
+        alsoRender: false,
+      });
+    };
+
+    $('btnPipelineRender').onclick = async () => {
+      await postJson('/api/jobs/pipeline', {
+        mapName: $('mapName').value.trim(),
+        mode: $('fetchMode').value,
+        count: Number($('runCount').value),
+        stride: Number($('stride').value),
+        withBsp: $('withBsp').checked,
+        wipeFirst: $('wipeFirst').checked,
+        gamemode: $('gamemode').value ? Number($('gamemode').value) : undefined,
+        alsoRender: true,
+        renderConfig: getRenderConfig(),
+      });
+    };
+
+    $('btnExtractOnly').onclick = async () => {
+      await postJson('/api/jobs/extract', {
+        mapName: $('mapName').value.trim(),
+        stride: Number($('stride').value),
+      });
+    };
+
+    $('btnRenderOnly').onclick = async () => {
+      await postJson('/api/jobs/render', {
+        mapName: $('mapName').value.trim(),
+        config: getRenderConfig(),
+      });
+    };
+
+    $('btnRenderBatch').onclick = async () => {
+      const n = (currentState?.maps || []).filter((m) => m.hasExport).length;
+      if (!n) { alert('No extracted maps in Local Library yet!'); return; }
+      if (!confirm(`Queue full render for all ${n} extracted map(s)?`)) return;
+      await postJson('/api/jobs/render-batch', { config: getRenderConfig() });
+    };
+
+    $('btnOpenBlender').onclick = async () => {
+      await postJson('/api/jobs/open-blender', {
+        mapName: $('mapName').value.trim(),
+        config: getRenderConfig(),
+      });
+    };
+
+    $('btnOpenRenders').onclick = async () => { await postJson('/api/open-renders', {}); };
+    $('btnOpenMusic').onclick = async () => { await postJson('/api/open-music', {}); };
+    $('btnRefreshMusic').onclick = async () => { await loadState(false); };
+    $('btnClearLog').onclick = () => { $('console').textContent = ''; };
+    $('btnCancel').onclick = async () => { await postJson('/api/jobs/cancel', {}); };
+
+    // Live SSE stream
+    const ev = new EventSource('/api/events');
+    ev.addEventListener('log', (e) => appendLog(JSON.parse(e.data).text));
+    ev.addEventListener('job', (e) => renderJob(JSON.parse(e.data)));
+    ev.addEventListener('refresh', () => loadState(false));
+
+    loadState(true);
+  </script>
+</body>
+</html>
